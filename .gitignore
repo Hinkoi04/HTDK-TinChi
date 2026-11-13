@@ -13,7 +13,7 @@
 **/*.iml
 **/*.iws
 **/*.ipr
-
+/PROJECT_HANDOFF.md
 # Local environment and secrets
 .env
 .env.*
