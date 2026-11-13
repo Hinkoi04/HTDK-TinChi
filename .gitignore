@@ -1,0 +1,37 @@
+# Java and Maven build output
+**/target/
+**/build/
+**/out/
+*.class
+
+# IDE files
+**/.idea/
+**/.vscode/
+**/.settings/
+**/.classpath
+**/.project
+**/*.iml
+**/*.iws
+**/*.ipr
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Logs and temporary files
+*.log
+logs/
+*.tmp
+*.swp
+hs_err_pid*
+replay_pid*
+
+# Operating system files
+.DS_Store
+Thumbs.db
