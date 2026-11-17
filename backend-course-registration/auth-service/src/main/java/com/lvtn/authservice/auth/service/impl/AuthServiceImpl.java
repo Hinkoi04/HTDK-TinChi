@@ -12,6 +12,7 @@ import com.lvtn.authservice.auth.service.JwtService;
 import com.lvtn.authservice.user.entity.User;
 import com.lvtn.authservice.user.entity.UserStatus;
 import com.lvtn.authservice.user.repository.UserRepository;
+import com.lvtn.authservice.user.service.UserCacheService;
 import com.lvtn.common.exception.AppException;
 import com.lvtn.common.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-// Cài đặt xử lý đăng nhập và chống brute-force
+// Cài đặt xử lý đăng nhập, refresh token và chống brute-force
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -38,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private final LoginAttemptRepository loginAttemptRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserCacheService userCacheService;
 
     @Value("${jwt.refresh-expiration:604800000}")
     private long refreshExpirationMs;
@@ -104,26 +106,58 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         recordLoginAttempt(username, user.getId(), true, ipAddress);
 
-        // 6. Cấp Access Token và Refresh Token
+        // 6. Cấp Access Token và Refresh Token, đồng bộ Redis
         String accessToken = jwtService.generateAccessToken(user);
         String rawRefreshToken = generateSecureRefreshToken();
         saveRefreshToken(user.getId(), rawRefreshToken);
+        userCacheService.syncUserState(user);
 
-        UserSummaryDto userSummary = new UserSummaryDto(
-                user.getId(),
-                user.getUsername(),
-                user.getFullName(),
-                user.getRole(),
-                user.getStudentId()
-        );
+        return buildLoginResponse(accessToken, rawRefreshToken, user);
+    }
 
-        return LoginResponse.of(
-                accessToken,
-                rawRefreshToken,
-                jwtService.getAccessTokenExpirationSeconds(),
-                user.getMustChangePassword(),
-                userSummary
-        );
+    // Xoay vòng Refresh Token: thu hồi cũ, cấp mới
+    @Override
+    @Transactional
+    public LoginResponse refresh(String rawRefreshToken) {
+        String tokenHash = hashSha256(rawRefreshToken);
+
+        // Tìm token theo hash
+        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.REFRESH_TOKEN_INVALID, "Refresh token không hợp lệ."));
+
+        if (!storedToken.isValid()) {
+            throw new AppException(ErrorCode.REFRESH_TOKEN_INVALID, "Refresh token đã hết hạn hoặc đã bị thu hồi.");
+        }
+
+        // Lấy thông tin user
+        User user = userRepository.findById(storedToken.getUserId())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getStatus() == UserStatus.LOCKED) {
+            throw new AppException(ErrorCode.ACCOUNT_DISABLED, "Tài khoản đã bị vô hiệu hóa.");
+        }
+
+        // Thu hồi token cũ, cấp token mới
+        storedToken.setRevoked(true);
+        refreshTokenRepository.save(storedToken);
+
+        String newAccessToken = jwtService.generateAccessToken(user);
+        String newRawRefreshToken = generateSecureRefreshToken();
+        saveRefreshToken(user.getId(), newRawRefreshToken);
+        userCacheService.syncUserState(user);
+
+        return buildLoginResponse(newAccessToken, newRawRefreshToken, user);
+    }
+
+    // Thu hồi Refresh Token khi đăng xuất
+    @Override
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        String tokenHash = hashSha256(rawRefreshToken);
+        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
+            token.setRevoked(true);
+            refreshTokenRepository.save(token);
+        });
     }
 
     // Ghi nhật ký lần thử đăng nhập
@@ -150,6 +184,24 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         refreshTokenRepository.save(refreshToken);
+    }
+
+    // Tạo đối tượng LoginResponse từ token và user
+    private LoginResponse buildLoginResponse(String accessToken, String rawRefreshToken, User user) {
+        UserSummaryDto userSummary = new UserSummaryDto(
+                user.getId(),
+                user.getUsername(),
+                user.getFullName(),
+                user.getRole(),
+                user.getStudentId()
+        );
+        return LoginResponse.of(
+                accessToken,
+                rawRefreshToken,
+                jwtService.getAccessTokenExpirationSeconds(),
+                user.getMustChangePassword(),
+                userSummary
+        );
     }
 
     // Sinh chuỗi Refresh Token ngẫu nhiên an toàn

@@ -2,6 +2,8 @@ package com.lvtn.authservice.auth.controller;
 
 import com.lvtn.authservice.auth.dto.LoginRequest;
 import com.lvtn.authservice.auth.dto.LoginResponse;
+import com.lvtn.authservice.auth.dto.LogoutRequest;
+import com.lvtn.authservice.auth.dto.RefreshTokenRequest;
 import com.lvtn.authservice.auth.service.AuthService;
 import com.lvtn.common.api.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,13 +32,31 @@ public class AuthController {
             HttpServletRequest servletRequest
     ) {
         String clientIp = extractClientIp(servletRequest);
-        String correlationId = servletRequest.getHeader("X-Correlation-Id");
-        if (correlationId == null || correlationId.isBlank()) {
-            correlationId = UUID.randomUUID().toString();
-        }
-
+        String correlationId = resolveCorrelationId(servletRequest);
         LoginResponse response = authService.login(request, clientIp);
         return ResponseEntity.ok(ApiResponse.success("Đăng nhập thành công.", response, correlationId));
+    }
+
+    // Xoay vòng Refresh Token, trả về cặp token mới
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<LoginResponse>> refresh(
+            @Valid @RequestBody RefreshTokenRequest request,
+            HttpServletRequest servletRequest
+    ) {
+        String correlationId = resolveCorrelationId(servletRequest);
+        LoginResponse response = authService.refresh(request.refreshToken());
+        return ResponseEntity.ok(ApiResponse.success("Làm mới token thành công.", response, correlationId));
+    }
+
+    // Đăng xuất và thu hồi Refresh Token
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @Valid @RequestBody LogoutRequest request,
+            HttpServletRequest servletRequest
+    ) {
+        String correlationId = resolveCorrelationId(servletRequest);
+        authService.logout(request.refreshToken());
+        return ResponseEntity.ok(ApiResponse.success("Đăng xuất thành công.", null, correlationId));
     }
 
     // Lấy địa chỉ IP của client (xử lý proxy/gateway)
@@ -51,5 +71,11 @@ public class AuthController {
             return xRealIp.trim();
         }
         return request.getRemoteAddr();
+    }
+
+    // Lấy hoặc tạo mới correlation ID cho request
+    private String resolveCorrelationId(HttpServletRequest request) {
+        String id = request.getHeader("X-Correlation-Id");
+        return (id != null && !id.isBlank()) ? id : UUID.randomUUID().toString();
     }
 }

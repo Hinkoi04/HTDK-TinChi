@@ -8,4 +8,10 @@ public interface AuthService {
 
     // Xác thực đăng nhập, kiểm tra khóa và cấp token
     LoginResponse login(LoginRequest request, String ipAddress);
+
+    // Xoay vòng Refresh Token, trả về cặp token mới
+    LoginResponse refresh(String rawRefreshToken);
+
+    // Thu hồi Refresh Token khi người dùng đăng xuất
+    void logout(String rawRefreshToken);
 }

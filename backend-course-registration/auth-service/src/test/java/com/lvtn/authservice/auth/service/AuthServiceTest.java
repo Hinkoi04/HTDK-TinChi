@@ -11,6 +11,7 @@ import com.lvtn.authservice.user.entity.User;
 import com.lvtn.authservice.user.entity.UserRole;
 import com.lvtn.authservice.user.entity.UserStatus;
 import com.lvtn.authservice.user.repository.UserRepository;
+import com.lvtn.authservice.user.service.UserCacheService;
 import com.lvtn.common.exception.AppException;
 import com.lvtn.common.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,9 @@ class AuthServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Mock
+    private UserCacheService userCacheService;
 
     @InjectMocks
     private AuthServiceImpl authService;
