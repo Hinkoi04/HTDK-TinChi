@@ -43,7 +43,7 @@ class UserAdminControllerTest {
         mockMvc.perform(post("/api/auth/admin/users/1/lock")
                         .param("reason", "vi pham"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
 
         verify(userService).lockUser(1L, "vi pham");
     }
@@ -57,6 +57,6 @@ class UserAdminControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 }

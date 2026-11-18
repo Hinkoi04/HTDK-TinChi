@@ -3,6 +3,8 @@ package com.lvtn.authservice.auth.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lvtn.authservice.auth.dto.LoginRequest;
 import com.lvtn.authservice.auth.dto.LoginResponse;
+import com.lvtn.authservice.auth.dto.LogoutRequest;
+import com.lvtn.authservice.auth.dto.RefreshTokenRequest;
 import com.lvtn.authservice.auth.dto.UserSummaryDto;
 import com.lvtn.authservice.auth.service.AuthService;
 import com.lvtn.authservice.user.entity.UserRole;
@@ -76,5 +78,35 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    // Refresh token thành công
+    @Test
+    void refreshTokenSuccessTest() throws Exception {
+        UserSummaryDto summary = new UserSummaryDto(1L, "student1", "Nguyen Van A", UserRole.STUDENT, "SV001");
+        LoginResponse response = LoginResponse.of("new.jwt", "new.refresh", 900L, false, summary);
+
+        when(authService.refresh("dummy-refresh-token")).thenReturn(response);
+
+        RefreshTokenRequest request = new RefreshTokenRequest("dummy-refresh-token");
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.accessToken").value("new.jwt"));
+    }
+
+    // Logout thành công
+    @Test
+    void logoutSuccessTest() throws Exception {
+        LogoutRequest request = new LogoutRequest("dummy-refresh-token");
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 }
