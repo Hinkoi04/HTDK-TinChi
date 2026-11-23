@@ -233,7 +233,7 @@ docker compose up -d
 - [x] **Giai đoạn 1:** Xây dựng nền tảng `common-library` (Response chuẩn, Exception Handler, Kafka Event Contracts).
 - [x] **Giai đoạn 2.1:** Thiết kế JPA Entities & Repositories cho `auth-service` (User, RefreshToken, LoginAttempt).
 - [x] **Giai đoạn 2.2:** Nghiệp vụ Auth & Chống Brute-Force (`/login`, `/refresh`, `/logout`, Admin lock/unlock user, Redis state synchronization).
-- [ ] **Giai đoạn 2.3:** Hoàn thiện `api-gateway` (Global JWT Filter, forward identity headers).
+- [x] **Giai đoạn 2.3:** Hoàn thiện `api-gateway` (Global JWT Filter, forward identity headers).
 - [ ] **Giai đoạn 3:** Xây dựng `course-service` & Outbox Poller đồng bộ dữ liệu lớp học phần sang Kafka.
 - [ ] **Giai đoạn 4:** Triển khai `enrollment-service` (Intake API chống click-tặc, Allocation Consumer tranh chấp ghế nguyên tử, Sharded Outbox).
 - [ ] **Giai đoạn 5:** Hoàn thiện giao diện Frontend React (TKB sinh viên, One-click Enrollment, WebSocket notification).
