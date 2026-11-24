@@ -4,6 +4,12 @@
 **/out/
 *.class
 
+# Node and Frontend build output
+**/node_modules/
+**/dist/
+.eslintcache
+.vite/
+
 # IDE files
 **/.idea/
 **/.vscode/
