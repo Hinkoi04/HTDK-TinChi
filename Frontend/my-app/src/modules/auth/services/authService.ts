@@ -1,6 +1,6 @@
 import type { LoginRequestPayload, LoginResponseData } from '../types/auth.types';
 
-const API_BASE_URL = process.env.REACT_APP_API_GATEWAY_URL || 'http://localhost:8080';
+const API_BASE_URL = process.env.REACT_APP_API_GATEWAY_URL || '';
 
 // Service xử lý API xác thực với Backend (API Gateway / Auth Service)
 export const authService = {
@@ -12,9 +12,9 @@ export const authService = {
       body: JSON.stringify(payload)
     });
 
-    const result = await response.json();
-    if (!response.ok || result.code !== 'SUCCESS') {
-      throw new Error(result.message || 'Đăng nhập không thành công.');
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.code !== 'SUCCESS') {
+      throw new Error(result?.message || 'Đăng nhập không thành công.');
     }
     return result.data;
   },

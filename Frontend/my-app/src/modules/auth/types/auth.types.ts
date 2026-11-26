@@ -1,15 +1,16 @@
 // Định nghĩa các interface và kiểu dữ liệu cho module Auth
 export interface UserSummary {
-  id: number;
+  userId: number;
   username: string;
   fullName: string;
   role: 'STUDENT' | 'ADMIN';
-  studentId?: string;
+  studentId?: string | null;
 }
 
 export interface LoginResponseData {
   accessToken: string;
   refreshToken: string;
+  tokenType: string;
   expiresIn: number;
   mustChangePassword: boolean;
   user: UserSummary;
