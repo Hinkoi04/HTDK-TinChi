@@ -27,14 +27,15 @@ public class EnrollmentIntakeController {
     public ResponseEntity<ApiResponse<EnrollmentAcceptedResponse>> enroll(
             @Valid @RequestBody EnrollmentRequestDto request,
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-Username", required = false) String usernameHeader,
             @RequestHeader(value = "X-User-Role", required = false) String roleHeader,
             @RequestHeader(value = "X-Student-Id", required = false) String studentIdHeader,
             @RequestHeader(value = "X-Token-Version", required = false) String tokenVersionHeader,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationIdHeader
     ) {
-        CallerContext ctx = extractCallerContext(userIdHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
+        CallerContext ctx = extractCallerContext(userIdHeader, usernameHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
         EnrollmentAcceptedResponse accepted = enrollmentIntakeService.submitEnroll(
-                request, ctx.userId(), ctx.role(), ctx.studentId(), ctx.tokenVersion()
+                request, ctx.userId(), ctx.username(), ctx.role(), ctx.studentId(), ctx.tokenVersion()
         );
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.success("Đã tiếp nhận yêu cầu đăng ký học phần.", accepted, ctx.correlationId()));
@@ -47,15 +48,16 @@ public class EnrollmentIntakeController {
             @RequestParam(required = false) String studentId,
             @RequestParam(required = false) String reason,
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-Username", required = false) String usernameHeader,
             @RequestHeader(value = "X-User-Role", required = false) String roleHeader,
             @RequestHeader(value = "X-Student-Id", required = false) String studentIdHeader,
             @RequestHeader(value = "X-Token-Version", required = false) String tokenVersionHeader,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationIdHeader
     ) {
-        CallerContext ctx = extractCallerContext(userIdHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
+        CallerContext ctx = extractCallerContext(userIdHeader, usernameHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
         EnrollmentAcceptedResponse accepted = enrollmentIntakeService.submitCancel(
                 sectionId, semesterCode, studentId, reason,
-                ctx.userId(), ctx.role(), ctx.studentId(), ctx.tokenVersion()
+                ctx.userId(), ctx.username(), ctx.role(), ctx.studentId(), ctx.tokenVersion()
         );
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.success("Đã tiếp nhận yêu cầu hủy học phần.", accepted, ctx.correlationId()));
@@ -65,12 +67,13 @@ public class EnrollmentIntakeController {
     public ResponseEntity<ApiResponse<EnrollmentStatusResponse>> getStatus(
             @PathVariable String requestId,
             @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestHeader(value = "X-Username", required = false) String usernameHeader,
             @RequestHeader(value = "X-User-Role", required = false) String roleHeader,
             @RequestHeader(value = "X-Student-Id", required = false) String studentIdHeader,
             @RequestHeader(value = "X-Token-Version", required = false) String tokenVersionHeader,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationIdHeader
     ) {
-        CallerContext ctx = extractCallerContext(userIdHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
+        CallerContext ctx = extractCallerContext(userIdHeader, usernameHeader, roleHeader, studentIdHeader, tokenVersionHeader, correlationIdHeader);
         EnrollmentStatusResponse status = enrollmentIntakeService.getStatus(
                 requestId, ctx.userId(), ctx.role(), ctx.studentId(), ctx.tokenVersion()
         );
@@ -79,6 +82,7 @@ public class EnrollmentIntakeController {
 
     private CallerContext extractCallerContext(
             String userIdHeader,
+            String usernameHeader,
             String roleHeader,
             String studentIdHeader,
             String tokenVersionHeader,
@@ -105,6 +109,7 @@ public class EnrollmentIntakeController {
 
         return new CallerContext(
                 userId,
+                usernameHeader != null && !usernameHeader.isBlank() ? usernameHeader.trim() : null,
                 roleHeader.trim(),
                 studentIdHeader != null ? studentIdHeader.trim() : null,
                 tokenVersion,
@@ -114,6 +119,7 @@ public class EnrollmentIntakeController {
 
     private record CallerContext(
             Long userId,
+            String username,
             String role,
             String studentId,
             Integer tokenVersion,

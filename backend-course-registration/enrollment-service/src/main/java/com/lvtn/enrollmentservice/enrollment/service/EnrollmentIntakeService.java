@@ -11,6 +11,7 @@ public interface EnrollmentIntakeService {
     EnrollmentAcceptedResponse submitEnroll(
             EnrollmentRequestDto request,
             Long actorUserId,
+            String actorUsername,
             String actorRole,
             String actorStudentId,
             Integer tokenVersion
@@ -22,6 +23,7 @@ public interface EnrollmentIntakeService {
             String targetStudentId,
             String reason,
             Long actorUserId,
+            String actorUsername,
             String actorRole,
             String actorStudentId,
             Integer tokenVersion

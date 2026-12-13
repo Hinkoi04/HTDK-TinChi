@@ -8,6 +8,9 @@ import com.lvtn.common.event.KafkaTopics;
 import com.lvtn.common.event.RequestSource;
 import com.lvtn.common.exception.AppException;
 import com.lvtn.common.exception.ErrorCode;
+import com.lvtn.enrollmentservice.audit.entity.AdminAuditLog;
+import com.lvtn.enrollmentservice.audit.entity.AuditPhase;
+import com.lvtn.enrollmentservice.audit.repository.AdminAuditLogRepository;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentAcceptedResponse;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentRequestDto;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentStatusResponse;
@@ -38,6 +41,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
     private final StringRedisTemplate redisTemplate;
     private final KafkaTemplate<Object, Object> kafkaTemplate;
     private final EnrollmentRequestRepository enrollmentRequestRepository;
+    private final AdminAuditLogRepository adminAuditLogRepository;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     @Value("${enrollment.intake.dedup-ttl-seconds:10}")
@@ -53,6 +57,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
     public EnrollmentAcceptedResponse submitEnroll(
             EnrollmentRequestDto request,
             Long actorUserId,
+            String actorUsername,
             String actorRole,
             String actorStudentId,
             Integer tokenVersion
@@ -66,6 +71,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
                 Boolean.TRUE.equals(request.overrideSchedule()),
                 request.reason(),
                 actorUserId,
+                actorUsername,
                 actorRole,
                 actorStudentId,
                 tokenVersion
@@ -79,6 +85,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
             String targetStudentId,
             String reason,
             Long actorUserId,
+            String actorUsername,
             String actorRole,
             String actorStudentId,
             Integer tokenVersion
@@ -92,6 +99,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
                 false,
                 reason,
                 actorUserId,
+                actorUsername,
                 actorRole,
                 actorStudentId,
                 tokenVersion
@@ -141,6 +149,7 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
             boolean overrideSchedule,
             String reason,
             Long actorUserId,
+            String actorUsername,
             String actorRole,
             String actorStudentId,
             Integer tokenVersion
@@ -208,6 +217,23 @@ public class EnrollmentIntakeServiceImpl implements EnrollmentIntakeService {
         );
 
         try {
+            if (source == RequestSource.ADMIN) {
+                String resolvedUsername = (actorUsername != null && !actorUsername.isBlank())
+                        ? actorUsername.trim()
+                        : "admin-" + actorUserId;
+                adminAuditLogRepository.save(AdminAuditLog.builder()
+                        .correlationId(requestId)
+                        .phase(AuditPhase.REQUESTED)
+                        .adminUserId(actorUserId)
+                        .adminUsername(resolvedUsername)
+                        .action(actionType.name())
+                        .targetType("ENROLLMENT")
+                        .targetId(String.valueOf(sectionId))
+                        .studentId(effectiveStudentId)
+                        .reason(reason.trim())
+                        .build());
+            }
+
             redisTemplate.opsForValue().set(
                     statusKey,
                     serializeStatus(pendingStatus),

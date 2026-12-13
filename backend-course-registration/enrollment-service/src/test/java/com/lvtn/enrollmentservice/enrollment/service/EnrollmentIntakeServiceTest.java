@@ -6,6 +6,9 @@ import com.lvtn.common.event.EnrollmentCommandEvent;
 import com.lvtn.common.event.KafkaTopics;
 import com.lvtn.common.exception.AppException;
 import com.lvtn.common.exception.ErrorCode;
+import com.lvtn.enrollmentservice.audit.entity.AdminAuditLog;
+import com.lvtn.enrollmentservice.audit.entity.AuditPhase;
+import com.lvtn.enrollmentservice.audit.repository.AdminAuditLogRepository;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentAcceptedResponse;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentRequestDto;
 import com.lvtn.enrollmentservice.enrollment.dto.EnrollmentStatusResponse;
@@ -49,6 +52,8 @@ class EnrollmentIntakeServiceTest {
     private KafkaTemplate<Object, Object> kafkaTemplate;
     @Mock
     private EnrollmentRequestRepository enrollmentRequestRepository;
+    @Mock
+    private AdminAuditLogRepository adminAuditLogRepository;
 
     @InjectMocks
     private EnrollmentIntakeServiceImpl intakeService;
@@ -72,7 +77,7 @@ class EnrollmentIntakeServiceTest {
         when(kafkaTemplate.send(eq(KafkaTopics.ENROLLMENT_COMMANDS), eq("10"), any(EnrollmentCommandEvent.class)))
                 .thenReturn(future);
 
-        EnrollmentAcceptedResponse res = intakeService.submitEnroll(dto, 2L, "STUDENT", "SV001", 0);
+        EnrollmentAcceptedResponse res = intakeService.submitEnroll(dto, 2L, "student1", "STUDENT", "SV001", 0);
 
         assertThat(res.status()).isEqualTo("PENDING");
         assertThat(res.studentId()).isEqualTo("SV001");
@@ -86,7 +91,7 @@ class EnrollmentIntakeServiceTest {
         verify(kafkaTemplate).send(eq(KafkaTopics.ENROLLMENT_COMMANDS), eq("10"), eventCaptor.capture());
         assertThat(eventCaptor.getValue().requestId()).isEqualTo(res.requestId());
         assertThat(eventCaptor.getValue().actionType()).isEqualTo(EnrollmentActionType.ENROLL);
-        verifyNoInteractions(enrollmentRequestRepository);
+        verifyNoInteractions(enrollmentRequestRepository, adminAuditLogRepository);
     }
 
     @Test
@@ -95,7 +100,7 @@ class EnrollmentIntakeServiceTest {
         when(valueOperations.setIfAbsent(eq("enroll:req:SV001:10"), anyString(), eq(10L), eq(TimeUnit.SECONDS)))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> intakeService.submitEnroll(dto, 2L, "STUDENT", "SV001", 0))
+        assertThatThrownBy(() -> intakeService.submitEnroll(dto, 2L, "student1", "STUDENT", "SV001", 0))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.DUPLICATE_REQUEST);
@@ -112,7 +117,7 @@ class EnrollmentIntakeServiceTest {
                 .thenReturn(future);
 
         EnrollmentAcceptedResponse res = intakeService.submitCancel(
-                10L, "2026_HK1", null, "Doi lich", 2L, "STUDENT", "SV001", 0
+                10L, "2026_HK1", null, "Doi lich", 2L, "student1", "STUDENT", "SV001", 0
         );
 
         assertThat(res.actionType()).isEqualTo(EnrollmentActionType.CANCEL);
@@ -129,13 +134,35 @@ class EnrollmentIntakeServiceTest {
         when(kafkaTemplate.send(eq(KafkaTopics.ENROLLMENT_COMMANDS), eq("10"), any(EnrollmentCommandEvent.class)))
                 .thenReturn(failedFuture);
 
-        assertThatThrownBy(() -> intakeService.submitEnroll(dto, 2L, "STUDENT", "SV001", 0))
+        assertThatThrownBy(() -> intakeService.submitEnroll(dto, 2L, "student1", "STUDENT", "SV001", 0))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INTERNAL_ERROR);
 
         verify(redisTemplate).delete("enroll:req:SV001:10");
         verify(redisTemplate).delete(startsWith("enroll:status:"));
+    }
+
+    @Test
+    void submitEnroll_admin_recordsRequestedAuditPhaseAndSendsToKafka() {
+        EnrollmentRequestDto dto = new EnrollmentRequestDto(10L, "2026_HK1", "SV001", true, false, "Ho tro sinh vien");
+        when(valueOperations.setIfAbsent(eq("enroll:req:SV001:10"), anyString(), eq(10L), eq(TimeUnit.SECONDS)))
+                .thenReturn(true);
+        CompletableFuture<SendResult<Object, Object>> future = CompletableFuture.completedFuture(null);
+        when(kafkaTemplate.send(eq(KafkaTopics.ENROLLMENT_COMMANDS), eq("10"), any(EnrollmentCommandEvent.class)))
+                .thenReturn(future);
+
+        EnrollmentAcceptedResponse res = intakeService.submitEnroll(dto, 1L, "admin1", "ADMIN", null, 0);
+
+        ArgumentCaptor<AdminAuditLog> auditCaptor = ArgumentCaptor.forClass(AdminAuditLog.class);
+        verify(adminAuditLogRepository).save(auditCaptor.capture());
+        AdminAuditLog savedLog = auditCaptor.getValue();
+        assertThat(savedLog.getCorrelationId()).isEqualTo(res.requestId());
+        assertThat(savedLog.getPhase()).isEqualTo(AuditPhase.REQUESTED);
+        assertThat(savedLog.getAdminUserId()).isEqualTo(1L);
+        assertThat(savedLog.getAdminUsername()).isEqualTo("admin1");
+        assertThat(savedLog.getStudentId()).isEqualTo("SV001");
+        assertThat(savedLog.getReason()).isEqualTo("Ho tro sinh vien");
     }
 
     @Test
@@ -149,7 +176,7 @@ class EnrollmentIntakeServiceTest {
 
         assertThat(result.status()).isEqualTo("PENDING");
         assertThat(result.studentId()).isEqualTo("SV001");
-        verifyNoInteractions(enrollmentRequestRepository);
+        verifyNoInteractions(enrollmentRequestRepository, adminAuditLogRepository);
     }
 
     @Test

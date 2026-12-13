@@ -53,7 +53,7 @@ class EnrollmentIntakeControllerTest {
         EnrollmentAcceptedResponse response = new EnrollmentAcceptedResponse(
                 "req-uuid-1", "SV001", 10L, "2026_HK1", EnrollmentActionType.ENROLL, "PENDING", Instant.now()
         );
-        when(intakeService.submitEnroll(any(), eq(2L), eq("STUDENT"), eq("SV001"), eq(0)))
+        when(intakeService.submitEnroll(any(), eq(2L), any(), eq("STUDENT"), eq("SV001"), eq(0)))
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/enrollments")
@@ -74,7 +74,7 @@ class EnrollmentIntakeControllerTest {
         EnrollmentAcceptedResponse response = new EnrollmentAcceptedResponse(
                 "req-uuid-2", "SV001", 10L, "2026_HK1", EnrollmentActionType.CANCEL, "PENDING", Instant.now()
         );
-        when(intakeService.submitCancel(eq(10L), eq("2026_HK1"), any(), any(), eq(2L), eq("STUDENT"), eq("SV001"), eq(0)))
+        when(intakeService.submitCancel(eq(10L), eq("2026_HK1"), any(), any(), eq(2L), any(), eq("STUDENT"), eq("SV001"), eq(0)))
                 .thenReturn(response);
 
         mockMvc.perform(delete("/api/enrollments/10")
@@ -120,7 +120,7 @@ class EnrollmentIntakeControllerTest {
     @Test
     void enroll_duplicateRequest_returnsConflict() throws Exception {
         EnrollmentRequestDto body = new EnrollmentRequestDto(10L, "2026_HK1", null, false, false, null);
-        when(intakeService.submitEnroll(any(), eq(2L), eq("STUDENT"), eq("SV001"), eq(0)))
+        when(intakeService.submitEnroll(any(), eq(2L), any(), eq("STUDENT"), eq("SV001"), eq(0)))
                 .thenThrow(new AppException(ErrorCode.DUPLICATE_REQUEST));
 
         mockMvc.perform(post("/api/enrollments")
