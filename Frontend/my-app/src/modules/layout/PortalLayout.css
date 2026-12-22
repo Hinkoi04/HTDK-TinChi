@@ -1,0 +1,390 @@
+/* Bố cục tiêu chuẩn vàng — Thẻ vuông không border, tone màu tối giản, responsive đa thiết bị */
+.portal-shell {
+  min-height: 100vh;
+  display: flex;
+  background: #f4f5f7;
+  color: #111827;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.portal-backdrop {
+  display: none;
+}
+
+/* Sidebar đóng mở */
+.portal-sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background: #111827;
+  color: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s ease, transform 0.2s ease;
+  z-index: 40;
+}
+
+.portal-sidebar.is-collapsed {
+  width: 72px;
+}
+
+.sidebar-brand {
+  height: 64px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #0b0f19;
+}
+
+.sidebar-brand-mark {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #111827;
+  border-radius: 0;
+}
+
+.sidebar-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar-brand-text strong {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.sidebar-brand-text span {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.sidebar-mobile-close {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #d1d5db;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-nav-item {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  color: #9ca3af;
+  border: none;
+  border-radius: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.portal-sidebar.is-collapsed .sidebar-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-nav-item:hover {
+  background: #1f2937;
+  color: #ffffff;
+}
+
+.sidebar-nav-item.is-active {
+  background: #ffffff;
+  color: #111827;
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  padding: 16px 18px;
+  background: #0b0f19;
+}
+
+.sidebar-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-meta span {
+  font-size: 11px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-meta strong {
+  font-size: 13px;
+  color: #f9fafb;
+}
+
+/* Workspace & Header */
+.portal-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-header {
+  height: 64px;
+  padding: 0 28px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-toggle-desktop,
+.header-toggle-mobile {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f5f7;
+  color: #111827;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.header-toggle-desktop:hover,
+.header-toggle-mobile:hover {
+  background: #e5e7eb;
+}
+
+.header-toggle-mobile {
+  display: none;
+}
+
+.header-page-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.header-greeting {
+  font-size: 13.5px;
+  color: #4b5563;
+}
+
+.header-greeting strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+/* 1 nút rìa phải mở menu khi hover hoặc click */
+.header-user-menu {
+  position: relative;
+}
+
+.header-user-trigger {
+  height: 40px;
+  padding: 0 10px 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f4f5f7;
+  color: #111827;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.header-user-trigger:hover,
+.header-user-menu.is-open .header-user-trigger {
+  background: #e5e7eb;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #111827;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 0;
+}
+
+.user-chevron {
+  color: #4b5563;
+}
+
+.header-user-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 230px;
+  padding-top: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 50;
+}
+
+.header-user-menu.is-open .header-user-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dropdown-user-summary {
+  background: #111827;
+  color: #ffffff;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-user-summary strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dropdown-user-summary span {
+  font-size: 11.5px;
+  color: #9ca3af;
+}
+
+.header-user-dropdown .dropdown-item {
+  width: 100%;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #111827;
+  border: none;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.08);
+}
+
+.header-user-dropdown .dropdown-item:hover:not(:disabled) {
+  background: #f4f5f7;
+}
+
+.header-user-dropdown .dropdown-item.is-danger {
+  color: #991b1b;
+}
+
+.header-user-dropdown .dropdown-item.is-danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+/* Nội dung chính */
+.portal-main {
+  flex: 1;
+  padding: 28px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 900px) {
+  .portal-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.45);
+    z-index: 35;
+  }
+
+  .portal-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px !important;
+    transform: translateX(-100%);
+  }
+
+  .portal-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-mobile-close {
+    display: inline-flex;
+  }
+
+  .header-toggle-desktop {
+    display: none;
+  }
+
+  .header-toggle-mobile {
+    display: inline-flex;
+  }
+
+  .portal-header {
+    padding: 0 16px;
+  }
+
+  .portal-main {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-greeting {
+    display: none;
+  }
+}

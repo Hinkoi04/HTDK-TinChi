@@ -1,19 +1,21 @@
 package com.lvtn.courseservice.semester.controller;
 
 import com.lvtn.common.api.ApiResponse;
+import com.lvtn.common.exception.AppException;
+import com.lvtn.common.exception.ErrorCode;
 import com.lvtn.courseservice.semester.dto.SemesterResponse;
+import com.lvtn.courseservice.semester.dto.UpsertSemesterRequest;
 import com.lvtn.courseservice.semester.service.SemesterService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
-// API tra cứu học kỳ công khai cho sinh viên
+// API tra cứu và quản lý học kỳ
 @RestController
 @RequestMapping("/api/semesters")
 @RequiredArgsConstructor
@@ -43,5 +45,36 @@ public class SemesterController {
                 semesterService.getAllSemesters(),
                 cid
         ));
+    }
+
+    @PostMapping("/admin")
+    public ResponseEntity<ApiResponse<SemesterResponse>> createSemester(
+            @Valid @RequestBody UpsertSemesterRequest request,
+            @RequestHeader(value = "X-User-Role", required = false) String roleHeader,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
+    ) {
+        assertAdmin(roleHeader);
+        String cid = (correlationId != null && !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo học kỳ thành công.", semesterService.createSemester(request), cid));
+    }
+
+    @PutMapping("/admin/{semesterCode}")
+    public ResponseEntity<ApiResponse<SemesterResponse>> updateSemester(
+            @PathVariable String semesterCode,
+            @Valid @RequestBody UpsertSemesterRequest request,
+            @RequestHeader(value = "X-User-Role", required = false) String roleHeader,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
+    ) {
+        assertAdmin(roleHeader);
+        String cid = (correlationId != null && !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật học kỳ thành công.",
+                semesterService.updateSemester(semesterCode, request), cid));
+    }
+
+    private void assertAdmin(String roleHeader) {
+        if (!"ADMIN".equalsIgnoreCase(roleHeader != null ? roleHeader.trim() : "")) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Chỉ Admin mới có quyền quản lý học kỳ.");
+        }
     }
 }
